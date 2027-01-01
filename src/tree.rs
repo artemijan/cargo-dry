@@ -101,6 +101,8 @@ pub(crate) struct Element {
     power: TokenHash,
     pub children: Vec<Element>,
     pub candidate: bool,
+    /// Marked with a `dry:ignore` comment: neither it nor anything inside is reported.
+    pub ignored: bool,
 }
 
 impl Element {
@@ -123,6 +125,7 @@ impl Element {
             },
             children: Vec::new(),
             candidate: false,
+            ignored: false,
         }
     }
 
@@ -146,6 +149,7 @@ impl Element {
             power,
             children,
             candidate,
+            ignored: false,
         }
     }
 
@@ -230,6 +234,16 @@ fn is_comment(node: &Ts) -> bool {
 fn is_outer_doc(text: &str) -> bool {
     (text.starts_with("///") && !text.starts_with("////"))
         || (text.starts_with("/**") && !text.starts_with("/***") && !text.starts_with("/**/"))
+}
+
+/// Whether a comment is `// dry:ignore`, alone on its line, with an optional reason after a colon.
+fn is_ignore(src: &str, comment: Ts) -> bool {
+    let line_start = src[..comment.start_byte()].rfind('\n').map_or(0, |i| i + 1);
+    src[comment.byte_range()]
+        .strip_prefix("//")
+        .and_then(|text| text.trim().strip_prefix("dry:ignore"))
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with(':'))
+        && src[line_start..comment.start_byte()].trim().is_empty()
 }
 
 fn is_field(parent: Ts, name: &str, node: Ts) -> bool {
@@ -406,8 +420,10 @@ impl Builder<'_> {
         let mut kids: Vec<Element> = Vec::new();
         let mut attributes = Vec::new();
         let mut start = None;
+        let mut ignored = false;
         for child in children(node) {
             if is_comment(&child) {
+                ignored |= is_ignore(self.src, child);
                 if is_outer_doc(self.text(child)) {
                     start = start.or(Some(self.at(child.start_byte())));
                 }
@@ -432,12 +448,10 @@ impl Builder<'_> {
             {
                 let end = kid.end;
                 statement.children.push(kid);
-                kids.push(Element::inner(
-                    statement.kind,
-                    statement.start,
-                    end,
-                    statement.children,
-                ));
+                let ignored = statement.ignored;
+                let merged =
+                    Element::inner(statement.kind, statement.start, end, statement.children);
+                kids.push(Element { ignored, ..merged });
                 continue;
             }
             if child.is_named() {
@@ -452,6 +466,7 @@ impl Builder<'_> {
                     kid = Element::inner(kind, start, end, std::mem::take(&mut attributes));
                 }
                 attributes.clear();
+                kid.ignored = std::mem::take(&mut ignored);
             }
             kids.push(kid);
         }

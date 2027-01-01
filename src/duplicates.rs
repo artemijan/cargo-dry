@@ -27,7 +27,7 @@ pub fn find(files: &[SourceFile], min_size: usize) -> Vec<Vec<Place>> {
     for (file, source) in files.iter().enumerate() {
         let mut stack: Vec<(&Element, Option<usize>)> = vec![(&source.root, None)];
         while let Some((element, mut parent)) = stack.pop() {
-            if element.size < min_size {
+            if element.ignored || element.size < min_size {
                 continue;
             }
             if element.candidate {

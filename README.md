@@ -8,7 +8,44 @@ RustRover's "Duplicated code fragment" inspection. This project is not affiliate
     cargo dry --json src         # machine-readable
     cargo dry --min-size 80      # only larger duplicates
 
-The exit code is 0 without duplicates, 1 with duplicates and 2 on errors, so it can be used in CI.
+The exit code is 0 without duplicates (or up to `max-groups`), 1 with duplicates and 2 on errors, so it can be used in CI.
+
+## Settings
+
+Set defaults in `Cargo.toml`. Everything is optional:
+
+```toml
+[package.metadata.dry]            # or [workspace.metadata.dry]
+min-size = 60                     # smallest duplicate to report, in tokens; default 45
+max-groups = 12                   # fail only above this many groups; default 0
+exclude = ["src/generated/", "*_pb.rs"]   # .gitignore syntax, relative to this Cargo.toml
+tests = true                      # also analyse tests/ and benches/; default false
+max-file-bytes = 500_000          # leave out files this large or larger; default 102400
+```
+
+`--min-size`, `--max-groups`, `--tests`, `--tests=false` and `--max-file-bytes` override the file. `--exclude` adds to it.
+
+The settings come from the nearest `Cargo.toml` with a `dry` table, in or above the first path given. So a
+workspace member uses the workspace's settings unless it has its own, and a run at the workspace root uses
+only the workspace's. Settings are not merged. A misspelled setting is an error.
+
+### Adopting it in an existing project
+
+Set `max-groups` to the current number of groups. CI then fails only when the number grows, and a note tells
+you when it can be lowered. It counts groups, so a new duplicate goes unnoticed if another one was removed.
+
+### Keeping a copy on purpose
+
+```rust
+// dry:ignore: the two protocols will diverge
+fn encode_v2(message: &Message) -> Vec<u8> {
+```
+
+The comment has to be alone on the line above the item, statement or other element. That element and
+everything in it is left out. Its other copies are still reported if at least two remain. It has no effect
+inside macro calls.
+
+Any setting that changes what is analysed or its minimum size also makes the results differ from RustRover's.
 
 ## Rules
 
