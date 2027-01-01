@@ -197,6 +197,36 @@ impl SourceFile {
         }
     }
 
+    /// Forgets elements smaller than `min_size`, which are most of them, to save memory.
+    pub(crate) fn prune(&mut self, min_size: usize) {
+        let mut stack = vec![&mut self.root];
+        while let Some(element) = stack.pop() {
+            element.children.retain(|child| child.size >= min_size);
+            element.children.shrink_to_fit();
+            stack.extend(&mut element.children);
+        }
+    }
+
+    /// Where the code of an element starts, after its doc comments and attributes.
+    pub(crate) fn code_start(&self, start: usize, end: usize) -> usize {
+        let code = start + lexer::preamble(&self.text[start..end]);
+        if code < end { code } else { start }
+    }
+
+    /// Whether the element at a byte offset is marked with `dry:ignore`, or is inside one that is.
+    pub(crate) fn is_ignored_at(&self, offset: usize) -> bool {
+        let mut stack = vec![&self.root];
+        while let Some(element) = stack.pop() {
+            if element.start <= offset && offset < element.end {
+                if element.ignored {
+                    return true;
+                }
+                stack.extend(&element.children);
+            }
+        }
+        false
+    }
+
     /// 1-based line of a byte offset.
     #[must_use]
     pub fn line(&self, offset: usize) -> usize {

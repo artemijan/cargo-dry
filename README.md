@@ -30,6 +30,7 @@ max-groups = 12                   # fail only above this many groups; default 0
 exclude = ["src/generated/", "*_pb.rs"]   # .gitignore syntax, relative to this Cargo.toml
 tests = true                      # also analyse tests/ and benches/; default false
 max-file-bytes = 500_000          # leave out files this large or larger; default 102400
+severity = "hint"                 # in editors: "warning", "info" or "hint"; default "info"
 ```
 
 `--min-size`, `--max-groups`, `--tests`, `--tests=false` and `--max-file-bytes` override the file. `--exclude` adds to it.
@@ -55,6 +56,25 @@ everything in it is left out. Its other copies are still reported if at least tw
 inside macro calls.
 
 Any setting that changes what is analysed or its minimum size also makes the results differ from RustRover's.
+
+## Editors
+
+`cargo-dry --lsp` is a language server. It marks the first line of every duplicate in the project, names the
+other copies, and offers a quick fix that adds `// dry:ignore`. It checks again when a Rust file or
+`Cargo.toml` is saved, and uses the same settings as the command, except `max-groups`.
+
+It is newer than version 0.1.0 on crates.io. Until the next release, install it from GitHub as shown above.
+
+Editors need to be told to start it for Rust files, next to rust-analyzer. In Neovim 0.11 or later:
+
+```lua
+vim.lsp.config("cargo_dry", {
+  cmd = { "cargo-dry", "--lsp" },
+  filetypes = { "rust" },
+  root_markers = { "Cargo.lock", ".git" },
+})
+vim.lsp.enable("cargo_dry")
+```
 
 ## Rules
 

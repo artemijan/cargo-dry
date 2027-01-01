@@ -4,6 +4,16 @@ use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
+/// How an editor presents duplicates.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Severity {
+    Warning,
+    #[default]
+    Info,
+    Hint,
+}
+
 /// Settings of a project. Everything that is not set keeps its default.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
@@ -18,6 +28,8 @@ pub struct Config {
     pub tests: Option<bool>,
     /// Files of this size or larger are left out.
     pub max_file_bytes: Option<u64>,
+    /// How an editor presents duplicates. Has no effect on the command line.
+    pub severity: Option<Severity>,
     /// Folder of the `Cargo.toml` with these settings.
     #[serde(skip)]
     pub root: PathBuf,

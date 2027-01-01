@@ -62,6 +62,45 @@ fn word(text: &str) -> usize {
     text.find(|c| !is_word(c)).unwrap_or(text.len())
 }
 
+/// Length of the comments and attributes that `text` starts with, and of the space after them.
+pub(crate) fn preamble(text: &str) -> usize {
+    let mut at = 0;
+    loop {
+        let rest = &text[at..];
+        if rest.is_empty() {
+            return at;
+        }
+        let (length, skip) = token(rest);
+        if skip {
+            at += length;
+        } else if let Some(length) = attribute(rest) {
+            at += length;
+        } else {
+            return at;
+        }
+    }
+}
+
+fn attribute(text: &str) -> Option<usize> {
+    if !text.starts_with("#[") {
+        return None;
+    }
+    let (mut at, mut depth) = (1, 0);
+    while at < text.len() {
+        let (length, _) = token(&text[at..]);
+        match &text[at..at + length] {
+            "[" => depth += 1,
+            "]" => depth -= 1,
+            _ => {}
+        }
+        at += length;
+        if depth == 0 {
+            return Some(at);
+        }
+    }
+    None
+}
+
 /// Length of the first token, and whether it is whitespace or a comment.
 fn token(text: &str) -> (usize, bool) {
     let first = text.chars().next().unwrap_or(' ');

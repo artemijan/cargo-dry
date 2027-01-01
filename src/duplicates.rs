@@ -1,5 +1,6 @@
 //! Groups equal elements.
 
+use std::borrow::Borrow;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::tree::{Element, SourceFile, TokenHash};
@@ -21,11 +22,11 @@ type Key = (TokenHash, usize);
 /// Groups of equal code, largest first. A group is left out if all its places lie inside places of
 /// larger groups.
 #[must_use]
-pub fn find(files: &[SourceFile], min_size: usize) -> Vec<Vec<Place>> {
+pub fn find<F: Borrow<SourceFile>>(files: &[F], min_size: usize) -> Vec<Vec<Place>> {
     let mut nodes: Vec<(Key, Option<usize>)> = Vec::new();
     let mut groups: HashMap<Key, BTreeMap<Place, usize>> = HashMap::new();
     for (file, source) in files.iter().enumerate() {
-        let mut stack: Vec<(&Element, Option<usize>)> = vec![(&source.root, None)];
+        let mut stack: Vec<(&Element, Option<usize>)> = vec![(&source.borrow().root, None)];
         while let Some((element, mut parent)) = stack.pop() {
             if element.ignored || element.size < min_size {
                 continue;

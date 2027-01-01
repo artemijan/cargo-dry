@@ -11,7 +11,7 @@ use serde_json::json;
 /// Exits with 0 if there is none or no more than allowed, 1 if there is, and 2 on errors.
 ///
 /// Defaults can be set in Cargo.toml, under [package.metadata.dry] or [workspace.metadata.dry]:
-/// min-size, max-groups, exclude, tests and max-file-bytes.
+/// min-size, max-groups, exclude, tests, max-file-bytes and severity.
 #[derive(Parser)]
 #[command(name = "cargo dry", bin_name = "cargo dry", version)]
 struct Args {
@@ -37,6 +37,9 @@ struct Args {
     /// Print the groups as JSON; `start` and `end` are byte offsets
     #[arg(long)]
     json: bool,
+    /// Run as a language server on standard input and output, for editors
+    #[arg(long, exclusive = true)]
+    lsp: bool,
 }
 
 fn main() -> ExitCode {
@@ -46,7 +49,12 @@ fn main() -> ExitCode {
         arguments.remove(1);
     }
     let args = Args::parse_from(arguments);
-    match cargo_dry::with_deep_stacks(|| run(&args)) {
+    let result = if args.lsp {
+        cargo_dry::serve().map(|()| ExitCode::SUCCESS)
+    } else {
+        cargo_dry::with_deep_stacks(|| run(&args))
+    };
+    match result {
         Ok(code) => code,
         Err(error) if error.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
         Err(error) => {
@@ -61,15 +69,9 @@ fn run(args: &Args) -> io::Result<ExitCode> {
         Some(path) => Config::find(path).map_err(io::Error::other)?,
         None => Config::default(),
     };
-    let mut filter = Filter::default();
-    filter.tests = args.tests.or(config.tests).unwrap_or(filter.tests);
-    filter.max_file_bytes = args
-        .max_file_bytes
-        .or(config.max_file_bytes)
-        .unwrap_or(filter.max_file_bytes);
-    filter
-        .exclude(&config.root, &config.exclude)
-        .map_err(io::Error::other)?;
+    let mut filter = Filter::from_config(&config).map_err(io::Error::other)?;
+    filter.tests = args.tests.unwrap_or(filter.tests);
+    filter.max_file_bytes = args.max_file_bytes.unwrap_or(filter.max_file_bytes);
     filter
         .exclude(Path::new("."), &args.exclude)
         .map_err(io::Error::other)?;
