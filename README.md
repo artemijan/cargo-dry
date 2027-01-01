@@ -88,7 +88,9 @@ Files that `.gitignore` excludes, hidden files and build output are skipped too.
 
 ## Known differences from RustRover
 
-- In one real project RustRover reported a pair of files that cargo-dry does not. The cause is not known yet.
+- RustRover can report unrelated code as a duplicate, apparently when the hashes of two fragments happen to be
+  equal. In one large project it paired a 10-line `match` with a 2-line function call. cargo-dry uses longer
+  hashes, which makes this practically impossible.
 - Code that is not valid Rust can give different results. cargo-dry names the files it could not parse cleanly.
 - Inspection settings and suppressions in the IDE are not read.
 
