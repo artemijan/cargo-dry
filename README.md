@@ -3,7 +3,7 @@
 Finds duplicated Rust code, including copies whose variables were renamed. The rules are modelled on
 RustRover's "Duplicated code fragment" inspection. This project is not affiliated with JetBrains.
 
-    cargo install --git https://github.com/artemijan/cargo-dry
+    cargo install cargo-dry
     cargo dry                    # the current folder
     cargo dry --json src         # machine-readable
     cargo dry --min-size 80      # only larger duplicates
