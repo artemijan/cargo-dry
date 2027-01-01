@@ -63,9 +63,8 @@ Any setting that changes what is analysed or its minimum size also makes the res
 other copies, and offers a quick fix that adds `// dry:ignore`. It checks again when a Rust file or
 `Cargo.toml` is saved, and uses the same settings as the command, except `max-groups`.
 
-It is newer than version 0.1.0 on crates.io. Until the next release, install it from GitHub as shown above.
-
-Editors need to be told to start it for Rust files, next to rust-analyzer. In Neovim 0.11 or later:
+For Zed, there is an [extension](https://github.com/artemijan/cargo-dry-lsp). Other editors need to be told
+to start it for Rust files, next to rust-analyzer. In Neovim 0.11 or later:
 
 ```lua
 vim.lsp.config("cargo_dry", {

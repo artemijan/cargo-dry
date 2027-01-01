@@ -1,6 +1,6 @@
 [package]
 name = "cargo-dry"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Find duplicated Rust code, with rules modelled on RustRover's \"Duplicated code fragment\" inspection"
 license = "MIT"
