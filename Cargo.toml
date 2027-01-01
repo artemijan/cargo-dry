@@ -1,0 +1,22 @@
+[package]
+name = "cargo-dry"
+version = "0.1.0"
+edition = "2024"
+description = "Find duplicated Rust code, with rules modelled on RustRover's \"Duplicated code fragment\" inspection"
+license = "MIT"
+repository = "https://github.com/artemijan/cargo-dry"
+keywords = ["duplicates", "clones", "lint", "dry", "cargo-subcommand"]
+categories = ["command-line-utilities", "development-tools::cargo-plugins"]
+readme = "README.md"
+exclude = ["tests"]
+
+[lib]
+name = "cargo_dry"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+ignore = "0.4"
+rayon = "1"
+serde_json = "1"
+tree-sitter = "0.27"
+tree-sitter-rust = "=0.24.2"
